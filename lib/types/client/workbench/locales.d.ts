@@ -62,9 +62,6 @@ export declare const zh: {
     files: string;
     emptyAgents: string;
     unavailable: string;
-    copySessionId: string;
-    copySessionIdSuccess: string;
-    copySessionIdFailure: string;
     installName: string;
     installNameTitle: string;
     installNameDescription: string;

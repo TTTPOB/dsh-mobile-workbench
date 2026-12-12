@@ -16,11 +16,6 @@ export function installWorkbenchSessionMenu(ctx: ClientContext, resolvePreset: (
         const name = await resolvePreset(typeof preset === 'string' ? preset : undefined)
         if (signal.aborted) return []
         return [
-          { id: 'copy-id', label: t('copySessionId'), failureLabel: t('copySessionIdFailure'),
-            async run() {
-              await navigator.clipboard.writeText(sessionId)
-              owner.contextMenus.notify(t('copySessionIdSuccess'), true)
-            } },
           { id: 'preset', label: t('presetReadOnly', { name }), disabled: true },
         ]
       },

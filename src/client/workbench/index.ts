@@ -70,7 +70,7 @@ export function installWorkbench(ctx: ClientContext): void {
     return () => { mq.removeEventListener('change', loader.update); loader.dispose() }
   }, 'mobile-workbench: reachable catalog baselines')
   const statusSource = (): AgentStatusSource | undefined =>
-    (ctx.get('uiSession') as { sessionStatus?: AgentStatusSource } | undefined)?.sessionStatus
+    ctx.get('uiSession.sessionStatus') as AgentStatusSource | undefined
   let counts = subagentCounts(ctx.sessions.list.getSnapshot(), statusSource()?.getSnapshot()) ?? {}
   let openSession: (id: NonNullable<ReturnType<typeof currentSessionIdOf>>) => void = () => {}
   let openAgentCard: WorkbenchInjected['openAgentCard'] = () => {}
@@ -114,7 +114,7 @@ export function installWorkbench(ctx: ClientContext): void {
     },
   }
   let refreshStatus: () => void = () => {}
-  ctx.inject(['uiSession'], child => {
+  ctx.inject(['uiSession.sessionStatus'], child => {
     child.effect(() => {
       const update = (): void => { refreshStatus() }
       update()
