@@ -28,7 +28,7 @@ export async function openDemo(page: Page): Promise<void> {
   await page.goto(demoUrl())
   await page.locator('[data-composer-input]').waitFor({ state: 'attached' })
   const notice = page.getByRole('dialog', { name: 'Preview Notice', exact: true })
-  if (await notice.isVisible()) {
+  if (await notice.waitFor({ state: 'visible', timeout: 2000 }).then(() => true, () => false)) {
     await notice.getByRole('button', { name: 'Continue', exact: true }).click()
   }
 }

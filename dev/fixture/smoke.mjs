@@ -51,6 +51,7 @@ const ctx = new Context()
 await ctx.plugin(LlmRuntime)
 // This unit probe only resolves depth; it does not execute workspace operations.
 ctx.provide('workingDirectory', {})
+ctx.provide('sessionProjections', { register: async () => ({}) })
 await ctx.plugin(SubagentRuntime, depthConfig)
 assert.equal(ctx.subagents.resolveMaxDepth(toolConfig.maxDepth), 2)
 try {
@@ -103,7 +104,6 @@ try {
   assert.equal(toolCall(extendedReply).name, 'read')
   const delegated = toolCall(await collect(adapter.stream(scenarioRequest('演示子智能体'))))
   assert.equal(delegated.name, 'subagent')
-  assert.equal(JSON.parse(delegated.arguments).run_in_background, false)
   const namedChild = toolCall(await collect(adapter.stream(scenarioRequest('演示子智能体：检查手机菜单滚动与长标题排版'))))
   assert.equal(JSON.parse(namedChild.arguments).description, '检查手机菜单滚动与长标题排版')
   const childRequest = scenarioRequest(JSON.parse(delegated.arguments).prompt)
@@ -119,15 +119,15 @@ try {
   const bArgs = JSON.parse(nestedB.arguments)
   assert.equal(nestedB.name, 'subagent')
   assert.equal(bArgs.description, fixture.NESTED_PARENT_DESCRIPTION)
-  assert.equal(bArgs.run_in_background, false)
   assert.equal(bArgs.prompt.split('\n')[0], fixture.NESTED_PARENT_MARKER)
   const bRequest = scenarioRequest(bArgs.prompt)
+  bRequest.messages[0].source = { kind: 'agent-message', form: 'relay' }
+  bRequest.messages[0].content.unshift({ type: 'text', text: 'Agent lead sent a message: ' })
   const nestedD = toolCall(await collect(adapter.stream(bRequest)))
   const dArgs = JSON.parse(nestedD.arguments)
   assert.equal(nestedD.name, 'subagent')
   assert.equal(dArgs.description, fixture.NESTED_LEAF_DESCRIPTION)
   assert.notEqual(dArgs.description, bArgs.description)
-  assert.equal(dArgs.run_in_background, false)
   assert.equal(dArgs.prompt.split('\n')[0], fixture.NESTED_LEAF_MARKER)
   const dRequest = scenarioRequest(dArgs.prompt)
   const dRead = toolCall(await collect(adapter.stream(dRequest)))
@@ -143,9 +143,18 @@ try {
   }
   const dDone = await finishTask(dRequest, dRead, 'MOBILE_AUDIT_READ_OK')
   assert.ok(dDone.includes('MOBILE_AUDIT_NESTED_D_COMPLETE'))
-  const bDone = await finishTask(bRequest, nestedD, dDone)
+  const activation = JSON.stringify({ kind: 'activation', name: 'agent-1' })
+  const awaiting = await finishTask(bRequest, nestedD, activation)
+  assert.ok(!awaiting.includes('MOBILE_AUDIT_NESTED_B_NOT_COMPLETE'))
+  const settled = async (request, call, text) => {
+    const chunks = await collect(adapter.stream({ ...request, messages: [...request.messages,
+      { role: 'tool', source: { kind: 'tool', callId: call.id }, content: [{ type: 'text', text: activation }] },
+      { role: 'user', source: { kind: 'subagent-settled', stopReason: 'stop' }, content: [{ type: 'text', text }] }] }))
+    return chunks.filter(chunk => chunk.type === 'text-delta').map(chunk => chunk.text).join('')
+  }
+  const bDone = await settled(bRequest, nestedD, dDone)
   assert.ok(bDone.includes('MOBILE_AUDIT_NESTED_B_COMPLETE'))
-  const aDone = await finishTask(nestedRequest, nestedB, bDone)
+  const aDone = await settled(nestedRequest, nestedB, bDone)
   assert.ok(aDone.includes('MOBILE_AUDIT_NESTED_ROOT_COMPLETE'))
   assert.ok((await finishTask(dRequest, dRead, 'read failed', true)).includes('MOBILE_AUDIT_NESTED_D_NOT_COMPLETE'))
   assert.ok((await finishTask(bRequest, nestedD, 'subagent failed', true)).includes('MOBILE_AUDIT_NESTED_B_NOT_COMPLETE'))
@@ -165,7 +174,7 @@ try {
   const removeAnswerer = ctx.on('user-questions/request', async request => ({
     answers: [{ id: request.questions[0].id, selected: ['检查子智能体'] }],
   }))
-  const executor = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-tool-executor-native')).href)
+  const executor = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-tool-registry-native')).href)
   await ctx.plugin(executor)
   const batch = await ctx.tools.execute({ calls: [questionCall], signal: new AbortController().signal })
   assert.equal(batch.results.length, 1)

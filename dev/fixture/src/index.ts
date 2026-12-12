@@ -100,8 +100,10 @@ export class MobileAuditAdapter extends LlmAdapter {
       return
     }
     const lastUser = options.messages.findLastIndex(message => message.role === 'user' &&
-      (message.source === undefined || message.source.kind === 'user'))
-    const prompt = options.messages[lastUser]?.content
+      (message.source === undefined || message.source.kind === 'user' || message.source.kind === 'agent-message'))
+    const request = options.messages[lastUser]
+    // A delegated request starts with a separate sender attribution block.
+    const prompt = request?.content.slice(request.source?.kind === 'agent-message' ? 1 : 0)
       .filter(block => block.type === 'text').map(block => block.text).join('\n') ?? ''
     if (prompt.startsWith('GRID_SLOW_CHILD')) {
       await delay(35000, undefined, { signal: options.signal })
@@ -123,7 +125,6 @@ export class MobileAuditAdapter extends LlmAdapter {
           prompt: n === 0 ? NESTED_PARENT_MARKER : (n === 1 || n === 11) ? 'GRID_SLOW_CHILD' : 'MOBILE_AUDIT_CHILD_TASK',
           provider: 'mobile-audit',
           model: ['mobile-audit', 'mobile-audit-fast', 'mobile-audit-extended-preview'][n % 3],
-          run_in_background: true,
         }, ToolCallId(prefix + index), options)
       } else yield* this.text('GRID_READY', options)
       return
@@ -157,14 +158,12 @@ export class MobileAuditAdapter extends LlmAdapter {
           prompt: parent
             ? NESTED_PARENT_MARKER + '\n只创建一次固定只读叶子D，等待工具结果后结束。不要自我调用或创建其他子代理。'
             : NESTED_LEAF_MARKER + '\n只读取固定测试资料并给出简短确认后结束。不要创建子代理；不得进入父节点测试场景。',
-          run_in_background: false,
         }, callId, options)
       } else if (scenario === 'subagent') {
         yield* this.tool('创建一个本地子智能体，只读测试资料并等待其简短回复。', 'subagent', {
           description: prompt.split('：').slice(1).join('：').trim() || '只读检查手机测试资料',
           prompt: 'MOBILE_AUDIT_CHILD_TASK\n只读取固定测试资料并给出简短中文确认；不要创建任何子代理。',
           // Omission uses the official provider's compatible parent-route inheritance.
-          run_in_background: false,
         }, callId, options)
       } else if (scenario === 'question') {
         yield* this.tool('请选择一个选项，选择后我会给出简短确认。', 'ask_user_question', {
@@ -205,9 +204,15 @@ export class MobileAuditAdapter extends LlmAdapter {
         : scenario === 'nested-parent' ? 'MOBILE_AUDIT_NESTED_D_COMPLETE' : 'MOBILE_AUDIT_NESTED_B_COMPLETE'
       const marker = scenario === 'nested-leaf' ? 'MOBILE_AUDIT_NESTED_D'
         : scenario === 'nested-parent' ? 'MOBILE_AUDIT_NESTED_B' : 'MOBILE_AUDIT_NESTED_ROOT'
-      const completed = result.isError !== true && resultText.includes(expected)
+      const notice = options.messages.slice(lastUser + 1).find(message => message.source?.kind === 'subagent-settled')
+      if (scenario !== 'nested-leaf' && !notice && result.isError !== true) {
+        yield* this.text('已提交子任务，等待子智能体返回。', options)
+        return
+      }
+      const output = notice ? notice.content.filter(block => block.type === 'text').map(block => block.text).join('\n') : resultText
+      const completed = result.isError !== true && output.includes(expected)
       yield* this.text((completed ? '固定两层测试步骤完成。' + marker + '_COMPLETE'
-        : '固定两层测试步骤未确认完成，不自动重试。' + marker + '_NOT_COMPLETE') + '\n' + resultText, options)
+        : '固定两层测试步骤未确认完成，不自动重试。' + marker + '_NOT_COMPLETE') + '\n' + output, options)
     } else if (scenario === 'child-read') {
       yield* this.text('子智能体已返回只读资料检查结果。MOBILE_AUDIT_CHILD_COMPLETE\n' +
         (resultText.includes('MOBILE_AUDIT_READ_OK') ? '已读到固定标记 MOBILE_AUDIT_READ_OK。' : resultText), options)

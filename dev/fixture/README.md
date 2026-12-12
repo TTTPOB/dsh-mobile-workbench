@@ -10,7 +10,7 @@ Mobile Audit 为界面验收生成确定性内容，不需要 API Key。它通�
 node scripts/demo.mjs --port 54076
 ```
 
-需要 Node.js 24.9+、pnpm、本机已安装的 DSH 0.2.2-rc.1，以及相邻的 `dsh-config` checkout。脚本链接当前仓库的构建输出，创建独立 `.demo-home`；复用 `dsh-config` 的兼容授权逻辑，只为 `shared/dependencies.yaml` 中 `verifiedCompatibility` 已验证的已安装全局 fork 组合写入精确版本豁免，并逐项打印。不修改日用 Host、真实 profile 或全局安装；当前兼容的移动端包和 fixture 不需要豁免。
+需要 Node.js 24.22.3 或兼容版本、pnpm、本机已安装的 DSH 0.3.0-rc.1，以及相邻的 `dsh-config` checkout。脚本链接当前仓库的构建输出，创建独立 `.demo-home`；复用 `dsh-config` 的兼容授权逻辑，只为 `shared/dependencies.yaml` 中 `verifiedCompatibility` 已验证的已安装全局 fork 组合写入精确版本豁免，并逐项打印。不修改日用 Host、真实 profile 或全局安装；当前兼容的移动端包和 fixture 不需要豁免。
 
 打开终端的 **Authenticated demo URL**（带 `?token=`），或读取 `.demo-home/url.txt`；重启后 URL 会更新。选择打印的 workspace 目录，新建 Mobile Audit 会话，发送「开始手机界面审计」，等待 `MOBILE_AUDIT_COMPLETE`。
 
@@ -59,7 +59,7 @@ node scripts/demo.mjs --port 54076 --tunnel
 
 模型菜单还提供 **Mobile Audit — Extended Reasoning Preview**，用于检验长名称；它与默认模型一样只在本地运行。
 
-多层测试仅两层不同task marker：新B描述为`MOBILE_AUDIT_NESTED_B · 两层目录父节点`，D为`MOBILE_AUDIT_NESTED_D · 只读叶子`。D只读原固定资料后停止，B等待D后停止，A等待B后停止；不把one-shot会话改为可续聊，也不递归自调用。已有旧子会话可作为C叶子，得到A三下游、新B一个、D/旧子会话零个。完成标记分别为`MOBILE_AUDIT_NESTED_D_COMPLETE`、`MOBILE_AUDIT_NESTED_B_COMPLETE`和`MOBILE_AUDIT_NESTED_ROOT_COMPLETE`。
+多层测试中，根会话 A 创建 `MOBILE_AUDIT_NESTED_B · 两层目录父节点`，B 创建 `MOBILE_AUDIT_NESTED_D · 只读叶子`。D 读取固定资料后结束。`subagent` 工具返回仅表示任务已启动；只有直接子会话的结束通知包含预期标记时，父会话才确认结果。A 收到的可能是 B 第一次结束时的提交回执，此时 `MOBILE_AUDIT_NESTED_ROOT_NOT_COMPLETE` 只表示 A 未取得完整结果。验证目录时，在 A 等待下游计数变为 `0/2`，进入 B 确认下游计数 `0/1`，再进入 D 查看 `MOBILE_AUDIT_NESTED_D_COMPLETE`，最后逐级返回 B 和 A。
 
 ## 单独构建与测试
 
@@ -68,6 +68,6 @@ node dev/fixture/build.mjs
 node dev/fixture/smoke.mjs
 ```
 
-构建脚本根据当前目录生成 `dist/index.js` 和 `overlay.yml`，通过 pnpm 全局项目发现 Host 的共享包。移动目录后重新构建即可。若有多个安装，可通过 `MOBILE_AUDIT_RUNTIME` 指定 `@deepseek-ai/dsh` 包目录。
+构建脚本根据当前目录生成 `dist/index.js` 和 `overlay.yml`，通过 pnpm 全局项目发现 Host 的共享包。移动目录后重新构建即可。若有多个安装，请将目标安装的 `.bin` 放在 `PATH` 首位，并通过 `MOBILE_AUDIT_RUNTIME` 指定同一安装的 `@deepseek-ai/dsh` 包目录。
 
 演示模型的 token 数和回答均为测试数据。模型本身不访问外部模型服务；会话、工具结果、子代理和审批仍由 DSH 正常生成。生成文件与演示 Home 均已加入 gitignore。多层演示的overlay仅对正式Host行`subagent.config`设置`maxDepth: 2`，保留实际schema的`maxActiveSubagents`默认；标准preset的delegation工具未显式限制深度，沿公开owner策略使用该值，整套preset不替换。只影响测试overlay，不改产品默认或日用配置。

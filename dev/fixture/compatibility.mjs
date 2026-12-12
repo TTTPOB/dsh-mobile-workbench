@@ -18,7 +18,7 @@ export async function grantDemoCompatibility(profileDir, require) {
   const catalog = readDependencyCatalog()
   const runtimeVersion = boot.getDshRuntimeVersion()
   const targets = { entries: catalog.packages.filter(row => row.scope === 'global-override' && row.package.startsWith('@deepseek-ai/dsh-'))
-    .map(row => ({ ...row, name: row.package, target: row.url })) }
+    .map(row => ({ ...row, name: row.package, target: row.url ?? require.resolve(row.package + '/package.json') })) }
   const issues = []
   for (const target of targets.entries) {
     const manifest = JSON.parse(readFileSync(require.resolve(target.name + '/package.json'), 'utf8'))

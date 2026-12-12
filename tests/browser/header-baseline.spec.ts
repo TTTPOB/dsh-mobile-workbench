@@ -44,13 +44,13 @@ test('two-row header, touch boxes, native view and desktop invariance', async ({
 test('native background jobs open within the viewport and close', async ({ page, isMobile }, info) => {
   test.skip(!isMobile)
   await fixtureSession(page, { reuse: false })
-  const jobs = page.getByRole('button', { name: /\d+ background jobs?/ })
+  const jobs = page.locator('[data-workbench-job-count]')
   await expect(jobs).toHaveCount(0)
   await freshSession(page, '演示后台任务')
-  await expect(jobs).toHaveAccessibleName('1 background job')
+  await expect(jobs).toHaveAccessibleName('Background jobs · 1/1')
   await jobs.tap()
-  const list = page.getByRole('list', { name: 'Background jobs', exact: true })
-  await expect(list.getByRole('button', { name: /Show live output.*MOBILE_AUDIT_BACKGROUND_DONE/ })).toBeVisible()
+  const list = page.getByRole('region', { name: 'Background jobs', exact: true })
+  await expect(list.getByRole('button', { name: /running .*MOBILE_AUDIT_BACKGROUND_DONE/ })).toBeVisible()
   const bounds = (await list.boundingBox())!
   const viewport = page.viewportSize()!
   expect(bounds.x).toBeGreaterThanOrEqual(0)

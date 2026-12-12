@@ -29,7 +29,10 @@ run('dsh', ['--profile', 'web', '--dump-config'], { stdio: 'ignore' })
 await grantDemoCompatibility(join(home, 'profiles/web'), hostRequire())
 run('dsh', ['plugin', '--profile', 'web', 'add', `link:${root}`, '--config.auto-install-peers=false'])
 const picker = join(home, 'browser-picker.yml')
-writeFileSync(picker, `- id: directory-picker\n  disabled: true\n- insert:\n    - id: directory-picker-browse\n      name: '@deepseek-ai/dsh-host-directory-picker-browse'\n    - id: ui-directory-picker-browse\n      name: '@deepseek-ai/dsh-client-ui-directory-picker-browse'\n`)
+writeFileSync(picker, `- id: connection
+  config:
+    trustedHosts: !!js ctx.webStartup.trustedHosts.concat(['directory-picker.preview.invalid'])
+`)
 console.log(`\nMobile Workbench demo\nIsolated home: ${home}\nWorkspace: ${workspace}\nModel: Mobile Audit (local, no API key)\nPrompts: 开始手机界面审计 / 演示子智能体 / 演示提问\n`)
 const runtime = startDemoProcesses({ root, home, workspace, env, port: values.port,
   trustedHosts: values['trusted-host'], tunnel: values.tunnel })
