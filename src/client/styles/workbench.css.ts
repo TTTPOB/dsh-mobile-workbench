@@ -2,6 +2,8 @@ export const WORKBENCH_CSS = /* css */ `
 /* Workbench contributes chrome, not a second conversation implementation. */
 [data-mobile-workbench="navigation"] { display: none; }
 @media (max-width: 1023px) and (pointer: coarse) {
+  html[data-mobile-workbench-active="true"] [data-dshqb-dock],
+  html[data-mobile-workbench-active="true"] .dshqb_host > .dshqb_cap { display: none !important; }
   html[data-mobile-workbench-active="true"] {
     --mobile-workbench-nav-size: calc(56px + env(safe-area-inset-bottom, 0px));
     --mobile-workbench-nav-height: max(0px, calc(var(--mobile-workbench-nav-size) - var(--mobile-compose-nav-release, 0px)));

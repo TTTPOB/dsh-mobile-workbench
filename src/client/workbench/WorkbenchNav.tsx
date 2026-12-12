@@ -1,5 +1,6 @@
 import type {} from '@deepseek-ai/dsh-agent-team/client'
 import { openJobPanel, visibleTasks, jobRatio } from './activity.ts'
+import { CreditsDialog } from './CreditsDialog.tsx'
 import { AgentCards, type AgentCardLabel, type OpenAgentCard } from './AgentCards.tsx'
 import type { IJobs } from '@deepseek-ai/dsh-api-job-controller/client'
 import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
@@ -73,7 +74,7 @@ export function WorkbenchNav({ useWorkbench, activate, t }: Props): ReactElement
 export function WorkbenchAgents({ useWorkbench, useJobs, useSessions, useProjection, sessionId, selectView, returnParent, openAgentCard, agentCardLabel, teamLabel, resolvePreset, t, tStats }: AgentProps): ReactElement | null {
   const state = useWorkbench(value => value)
   const jobCount = useJobs(snapshot => jobRatio(snapshot.rows[sessionId]))
-  const [overlay, setOverlay] = useState<'info' | 'stats' | 'agents' | null>(null)
+  const [overlay, setOverlay] = useState<'info' | 'stats' | 'agents' | 'credits' | null>(null)
   const agentList = useSessions(value => overlay === 'agents' ? value : undefined)
   const team = agentList?.projectionsBySession[sessionId]?.values.agentTeam
   const tasks = visibleTasks(team)
@@ -84,6 +85,7 @@ export function WorkbenchAgents({ useWorkbench, useJobs, useSessions, useProject
   }, [sessionId, state.mobile])
   const summary = useSessions(value => sessionId ? value.byId[sessionId] : undefined)
   const parent = useSessions(value => summary?.parentId ? value.byId[summary.parentId] : undefined)
+  const selection = useProjection('modelSelection')
   const pressure = useProjection('contextPressure')
   const breakdown = useProjection('contextBreakdown')
   const activity = useProjection('sessionStats')
@@ -147,7 +149,16 @@ export function WorkbenchAgents({ useWorkbench, useJobs, useSessions, useProject
           {percent !== undefined && <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" pathLength="100" strokeDasharray={Math.min(100, Math.max(0, percent)) + ' 100'} transform="rotate(-90 12 12)" />}</svg>
         <span>{pressureLabel(pressure)}</span>
       </button>
+      <button type="button" data-mobile-workbench="credits" data-workbench-context-control
+        aria-label={t('credits')} title={t('credits')} aria-haspopup="dialog" aria-expanded={overlay === 'credits'}
+        onClick={event => { event.currentTarget.focus({ preventScroll: true }); setOverlay('credits') }}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="3" />
+          <path d="M21 10h-6a2 2 0 0 0 0 4h6M6 8h4" strokeLinecap="round" />
+        </svg>
+      </button>
     </div>
+    {overlay === 'credits' && <CreditsDialog t={t} provider={selection?.next?.provider ?? selection?.lastUsed?.provider} close={() => setOverlay(null)} />}
     <div data-workbench-header-secondary>
       <div data-mobile-workbench="views" role="tablist" aria-label={t('sessionView')}>
         {views.map(view => <button key={view} type="button" role="tab" data-workbench-context-control data-workbench-view={view}
