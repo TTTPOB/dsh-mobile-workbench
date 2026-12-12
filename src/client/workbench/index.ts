@@ -1,4 +1,3 @@
-import { HOST_AGENT_PANEL } from './dom-observation.ts'
 import type { IJobs, JobsSnapshot } from '@deepseek-ai/dsh-api-job-controller/client'
 import { sessionsPageOpen } from '../workbench/sidebar-page.ts'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
@@ -129,9 +128,9 @@ export function installWorkbench(ctx: ClientContext): void {
   installManagement(ctx, page => { bridge.activate(page) }, () => { activate('session') }, active => { managementOpen = active; refreshManagement() }, () => { installName.open() })
   ctx.effect(() => {
     const history = installPageHistory(window, page => { bridge.activate(page) }, () => managementOpen || ctx.layout.panelInfo.getSnapshot().activePanelId !== null)
-    activate = (destination, pointerStartedOpen) => {
-      if (mq.matches && destination !== 'agents') history.enter(destination)
-      bridge.activate(destination, pointerStartedOpen)
+    activate = destination => {
+      if (mq.matches) history.enter(destination)
+      bridge.activate(destination)
     }
     let raf: number | undefined
     let presentationDirty = true
@@ -184,14 +183,6 @@ export function installWorkbench(ctx: ClientContext): void {
     const stopViews = ctx.slots.subscribe('conversation.view', refreshPresentation)
     const stopSessions = ctx.sessions.list.subscribe(refreshCounts)
     refreshStatus = refreshCounts
-    const escape = (event: KeyboardEvent): void => {
-      if (!mq.matches || event.key !== 'Escape' || !event.isTrusted || !(event.target instanceof Element)) return
-      if (!event.target.closest(`${HOST_AGENT_PANEL}, [data-mobile-workbench="agents"]`)) return
-      event.preventDefault()
-      event.stopImmediatePropagation()
-      bridge.closeAgents()
-    }
-    document.addEventListener('keydown', escape, true)
     mq.addEventListener('change', refreshPresentation)
     refresh()
     return () => {
@@ -202,7 +193,6 @@ export function installWorkbench(ctx: ClientContext): void {
       stopSessions()
       refreshStatus = () => {}
       history.dispose()
-      document.removeEventListener('keydown', escape, true)
       bridge.clear()
       mq.removeEventListener('change', refreshPresentation)
       if (raf !== undefined) window.cancelAnimationFrame(raf)
@@ -217,14 +207,14 @@ export function installWorkbench(ctx: ClientContext): void {
     id: 'mobile-workbench-agents',
     order: 5,
     locale: WORKBENCH_NS,
-    inject: (): WorkbenchInjected => ({ resolvePreset, tStats: ctx.locale.bind(STATS_NS), hooks: { workbench: source, jobs: jobsSource() }, activate: (destination, pointerStartedOpen) => { activate(destination, pointerStartedOpen) }, selectView: bridge.selectView, returnParent: bridge.returnParent, closeAgents: bridge.closeAgents, focusAgents: bridge.focusAgents, openAgentCard: address => { openAgentCard(address) }, agentCardLabel: ctx.locale.bind('subagent') }),
+    inject: (): WorkbenchInjected => ({ resolvePreset, tStats: ctx.locale.bind(STATS_NS), hooks: { workbench: source, jobs: jobsSource() }, activate: destination => { activate(destination) }, selectView: bridge.selectView, returnParent: bridge.returnParent, openAgentCard: address => { openAgentCard(address) }, agentCardLabel: ctx.locale.bind('subagent'), teamLabel: ctx.locale.bind('agent-team') }),
   }, WorkbenchAgents))
   ctx.slots.inject('shell.overlay', () => ctx.slots.register({
     name: 'shell.overlay',
     id: 'mobile-workbench-navigation',
     order: 20,
     locale: WORKBENCH_NS,
-    inject: (): WorkbenchInjected => ({ resolvePreset, tStats: ctx.locale.bind(STATS_NS), hooks: { workbench: source, jobs: jobsSource() }, activate: (destination, pointerStartedOpen) => { activate(destination, pointerStartedOpen) }, selectView: bridge.selectView, returnParent: bridge.returnParent, closeAgents: bridge.closeAgents, focusAgents: bridge.focusAgents, openAgentCard: address => { openAgentCard(address) }, agentCardLabel: ctx.locale.bind('subagent') }),
+    inject: (): WorkbenchInjected => ({ resolvePreset, tStats: ctx.locale.bind(STATS_NS), hooks: { workbench: source, jobs: jobsSource() }, activate: destination => { activate(destination) }, selectView: bridge.selectView, returnParent: bridge.returnParent, openAgentCard: address => { openAgentCard(address) }, agentCardLabel: ctx.locale.bind('subagent'), teamLabel: ctx.locale.bind('agent-team') }),
   }, WorkbenchNav))
   // The editor lives beside the navigation entry and is opened from the management menu.
   ctx.slots.inject('shell.overlay', () => ctx.slots.register({

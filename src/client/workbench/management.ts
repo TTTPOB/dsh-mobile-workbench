@@ -5,6 +5,7 @@ import { getFrame, installMobileEffect } from '../effects/phone-chrome.ts'
 import { decorateManagementMenu, managementEntries } from './management-menu.ts'
 import { INSTALL_NAME_ENTRY_ID } from './install-name.ts'
 import { WORKBENCH_NS } from './locales.ts'
+import { pluginModalAction } from './plugin-modal.ts'
 
 /** Mobile-only presentation of native account, plugin, settings and global-panel owners. */
 export function installManagement(ctx: Context, restorePage: (page: 'sessions' | 'session' | 'files') => void, openSession: () => void, changed: (active: boolean) => void, openInstallName: () => void): void {
@@ -133,8 +134,8 @@ export function installManagement(ctx: Context, restorePage: (page: 'sessions' |
         return
       }
       captureList()
-      const native = ctx.get('pluginNavigation') as { openModal?: () => void } | undefined
-      if (id === 'plugins' && native?.openModal) native.openModal()
+      const open = id === 'plugins' && pluginModalAction(ctx)
+      if (open) open()
       else ctx.layout.selectPanel(id as MainPanelId)
       schedule()
     }

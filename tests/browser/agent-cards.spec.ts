@@ -20,7 +20,7 @@ for (const team of [false, true]) {
     await expect(page.getByText('GRID_READY', { exact: true }).last()).toBeVisible({ timeout: 60_000 })
     const trigger = page.locator('[data-mobile-workbench="agents"]')
     await trigger.tap()
-    const panel = page.locator('[data-subagent-panel]')
+    const panel = page.locator('[role="dialog"]:has([data-mobile-agent-panel])')
     const cards = panel.locator('[data-agent-cards="root"] > [data-agent-card]')
     await expect(cards).toHaveCount(13)
     await expect(trigger.locator('[data-workbench-count]')).toHaveText('2/14')

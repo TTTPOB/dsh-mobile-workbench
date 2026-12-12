@@ -1,4 +1,4 @@
-export type WorkbenchDestination = 'sessions' | 'session' | 'agents' | 'files';
+export type WorkbenchDestination = 'sessions' | 'session' | 'files';
 export type WorkbenchView = 'chat' | 'trajectory';
 export interface NavigationEvidence {
     managementOpen?: boolean;
@@ -8,17 +8,15 @@ export interface NavigationEvidence {
     hasSessionPage?: boolean;
     hasParent?: boolean;
     filesOpen: boolean;
-    agentsOpen: boolean;
     hasChat: boolean;
     hasTrajectory: boolean;
     agentActiveCount?: number;
     agentTotalCount?: number;
     agentCountsState?: 'ready' | 'loading' | 'unavailable';
-    hasAgents: boolean;
     hasFiles: boolean;
 }
 /** Derive the page independently of the native conversation view. */
-export declare function resolveDestination(evidence: NavigationEvidence): Exclude<WorkbenchDestination, 'agents'>;
+export declare function resolveDestination(evidence: NavigationEvidence): WorkbenchDestination;
 /** Keep missing host capabilities explicit rather than simulating their content. */
 export declare function destinationAvailable(destination: WorkbenchDestination, evidence: NavigationEvidence): boolean;
 /** Map the official ordered view ledger onto its rendered tab strip. */

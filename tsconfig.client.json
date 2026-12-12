@@ -27,6 +27,8 @@
     ],
     "noEmitOnError": true,
     "paths": {
+      "@deepseek-ai/dsh-agent-team/client": ["./node_modules/@deepseek-ai/dsh-agent-team/lib/types/client.d.ts"],
+      "@deepseek-ai/dsh-client-ui-context-menu/client": ["./node_modules/@deepseek-ai/dsh-client-ui-context-menu/lib/types/client/index.d.ts"],
       "@deepseek-ai/dsh-api-job-controller/client": ["./node_modules/@deepseek-ai/dsh-api-job-controller/lib/types/client/index.d.ts"],
       "@deepseek-ai/dsh-agent-preset-registry/display": ["./node_modules/@deepseek-ai/dsh-agent-preset-registry/lib/types/display.d.ts"],
       "@deepseek-ai/dsh-agent-preset-registry/types": ["./node_modules/@deepseek-ai/dsh-agent-preset-registry/lib/types/types.d.ts"],
@@ -41,7 +43,10 @@
         "./node_modules/@deepseek-ai/cordis/lib/types/index.d.ts"
       ],
       "@deepseek-ai/dsh-client-ui-slots": [
-        "./node_modules/@deepseek-ai/dsh-client-ui-slots/lib/types/index.d.ts"
+        "./node_modules/@deepseek-ai/dsh-client-ui-slots/lib/types/client/index.d.ts"
+      ],
+      "@deepseek-ai/dsh-client-ui-slots/client": [
+        "./node_modules/@deepseek-ai/dsh-client-ui-slots/lib/types/client/index.d.ts"
       ],
       "@deepseek-ai/dsh-client-ui-layout/client": [
         "./node_modules/@deepseek-ai/dsh-client-ui-layout/lib/types/client/index.d.ts"
@@ -53,7 +58,7 @@
         "./node_modules/@deepseek-ai/dsh-client-locale/lib/types/client/index.d.ts"
       ],
       "@deepseek-ai/dsh-client-ui-primitives": [
-        "./node_modules/@deepseek-ai/dsh-client-ui-primitives/lib/types/index.d.ts"
+        "./node_modules/@deepseek-ai/dsh-client-ui-primitives/lib/types/client/index.d.ts"
       ],
       "@deepseek-ai/dsh-client-ui-sidebar/client": [
         "./node_modules/@deepseek-ai/dsh-client-ui-sidebar/lib/types/client/index.d.ts"

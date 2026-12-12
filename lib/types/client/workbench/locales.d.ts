@@ -33,6 +33,8 @@ export declare const zh: {
     chat: string;
     trajectory: string;
     agents: string;
+    jobs: string;
+    tasks: string;
     files: string;
     emptyAgents: string;
     unavailable: string;

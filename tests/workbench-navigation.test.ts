@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { setImmediate as nextTurn } from 'node:timers/promises'
 import { installPageHistory } from '../src/client/workbench/page-history.ts'
-import { openPluginsModal } from '../src/client/workbench/plugin-modal.ts'
+import { openPluginsModal, pluginModalAction } from '../src/client/workbench/plugin-modal.ts'
 import { createHostBridge } from '../src/client/workbench/host-bridge.ts'
 import { toggleDrawer } from '../src/client/effects/phone-chrome.ts'
 import { subagentCounts, missingDescendantCatalogs } from '../src/client/workbench/agent-counts.ts'
@@ -10,8 +10,8 @@ import { installAgentCatalogLoader } from '../src/client/workbench/agent-catalog
 import { destinationAvailable, resolveDestination, viewIndex, type NavigationEvidence } from '../src/client/workbench/navigation.ts'
 
 const base: NavigationEvidence = {
-  selectedView: 'chat', filesOpen: false, agentsOpen: false,
-  hasChat: true, hasTrajectory: true, hasSessionPage: true, hasAgents: false, hasFiles: true,
+  selectedView: 'chat', filesOpen: false,
+  hasChat: true, hasTrajectory: true, hasSessionPage: true, hasFiles: true,
 }
 const retained = (id: string) => ({ id, retainedBy: { mainView: 1 } })
 const ready = (ids: string[] = []) => ({ state: 'ready', values: { subagentCatalog: ids.map(id => ({ id })) } })
@@ -25,7 +25,6 @@ function replaceGlobal(t: { after: (fn: () => void) => void }, key: string, valu
 test('bottom session is independent of native chat/trajectory views and catalog overlays', () => {
   for (const selectedView of ['chat', 'trajectory', undefined]) {
     assert.equal(resolveDestination({ ...base, selectedView }), 'session')
-    assert.equal(resolveDestination({ ...base, selectedView, agentsOpen: true }), 'session')
   }
   assert.equal(resolveDestination({ ...base, filesOpen: true }), 'files')
   assert.equal(resolveDestination({ ...base, filesOpen: true, sessionsOpen: true }), 'sessions')
@@ -34,7 +33,6 @@ test('bottom session is independent of native chat/trajectory views and catalog 
 test('page capabilities remain explicit and Workspace controls do not imply an open page', () => {
   for (const destination of ['session', 'files'] as const) assert.equal(destinationAvailable(destination, base), true)
   assert.equal(destinationAvailable('session', { ...base, hasSessionPage: false }), false)
-  assert.equal(destinationAvailable('agents', base), false)
   assert.equal(destinationAvailable('sessions', { ...base, hasSessions: true }), true)
   assert.equal(destinationAvailable('sessions', { ...base, hasSessions: false }), false)
   assert.equal(resolveDestination(base), 'session')
@@ -251,19 +249,16 @@ test('Plugins modal follows live slot labels despite hidden panels and More, and
   assert.equal(modalCalls, 2)
 })
 
-test('descendant dialog toggles through the native trigger without reopening after outside dismissal', t => {
-  let open = false
-  const trigger = { getAttribute: () => String(open), click: () => { open = !open } }
-  const header = { querySelector: () => trigger, querySelectorAll: () => [] }
-  const frame = { hasAttribute: () => true, querySelector: () => header }
-  replaceGlobal(t, 'document', { querySelector: (selector: string) => selector === '[data-mobile-nav="frame"]' ? frame : null })
-  const bridge = createHostBridge(() => [])
-  bridge.activate('agents')
-  assert.equal(bridge.evidence().agentsOpen, true)
-  bridge.activate('agents')
-  assert.equal(bridge.evidence().agentsOpen, false)
-  bridge.activate('agents', true)
-  assert.equal(bridge.evidence().agentsOpen, false)
+test('plugin navigation resolves each live service and preserves its receiver', () => {
+  let service: unknown = { openModal: 'unavailable' }
+  const ctx = { get: (name: string) => name === 'pluginNavigation' ? service : undefined } as Parameters<typeof pluginModalAction>[0]
+  assert.equal(pluginModalAction(ctx), undefined)
+  const navigation = { opened: false, openModal() { this.opened = true } }
+  service = navigation
+  pluginModalAction(ctx)?.()
+  assert.equal(navigation.opened, true)
+  service = undefined
+  assert.equal(pluginModalAction(ctx), undefined)
 })
 
 function historyFixture() {

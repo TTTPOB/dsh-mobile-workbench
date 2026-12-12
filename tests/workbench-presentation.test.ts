@@ -3,7 +3,6 @@ import { test } from 'node:test'
 import { createWorkbenchPresentation } from '../src/client/workbench/presentation.ts'
 import { WORKBENCH_CSS } from '../src/client/styles/workbench.css.ts'
 import { LAYOUT_CSS } from '../src/client/styles/layout.css.ts'
-import { WORKBENCH_HEADER_CSS } from '../src/client/styles/workbench-header.css.ts'
 import { WORKBENCH_TRAJECTORY_CSS } from '../src/client/styles/workbench-trajectory.css.ts'
 
 class Node {
@@ -47,10 +46,6 @@ function fixture(t: { after: (fn: () => void) => void }) {
   split.parentElement = root
   const scroll = new Node()
   scroll.parentElement = split
-  const count = new Node()
-  const countRoot = new Node()
-  count.parentElement = countRoot
-  header.selected = count
   let menus: Node[] = []
   let stats: Node[] = []
   const body = new Node()
@@ -65,7 +60,7 @@ function fixture(t: { after: (fn: () => void) => void }) {
     if (original) Object.defineProperty(globalThis, 'document', original)
     else Reflect.deleteProperty(globalThis, 'document')
   })
-  return { header, root, scroll, split, body, count, countRoot, setMenus: (value: Node[]) => { menus = value }, setStats: (value: Node[]) => { stats = value } }
+  return { header, root, scroll, split, body, setMenus: (value: Node[]) => { menus = value }, setStats: (value: Node[]) => { stats = value } }
 }
 
 test('remove duplicate native tabs only when the workbench represents every view', t => {
@@ -77,17 +72,15 @@ test('remove duplicate native tabs only when the workbench represents every view
   assert.equal(header.hasAttribute('data-workbench-tabs-owned'), false)
 })
 
-test('native catalog and inspector markers are reversible without changing host attributes', t => {
-  const { header, root, countRoot } = fixture(t)
+test('inspector markers are reversible without changing host attributes', t => {
+  const { header, root } = fixture(t)
   header.setAttribute('data-host', 'preserved')
   const presentation = createWorkbenchPresentation()
   presentation.update(['chat', 'trajectory'])
   assert.equal(root.hasAttribute('data-workbench-trajectory'), true)
-  assert.equal(countRoot.hasAttribute('data-workbench-agent-count'), true)
   presentation.clear()
   assert.deepEqual([...header.attributes], [['data-host', 'preserved']])
   assert.equal(root.attributes.size, 0)
-  assert.equal(countRoot.attributes.size, 0)
 })
 
 test('sessions page leaves navigation visible with constant clearance and no drawer animation', () => {
@@ -102,12 +95,6 @@ test('inspector remains in the native split and reserves composer clearance once
   assert.match(WORKBENCH_TRAJECTORY_CSS, /padding-bottom: var\(--dsh-trajectory-bottom-clearance\)/)
   assert.doesNotMatch(WORKBENCH_TRAJECTORY_CSS, /position: fixed|z-index: (65|70)/)
   assert.match(WORKBENCH_TRAJECTORY_CSS, /header\[class\*="_schemaIntro"\][\s\S]*?padding: 12px 14px 6px !important/)
-})
-
-test('catalog title owns a nonshrinking row outside the scrolling native tree', () => {
-  assert.match(WORKBENCH_HEADER_CSS, /> \[data-workbench-agent-heading\][\s\S]*?flex: none/)
-  assert.match(WORKBENCH_HEADER_CSS, /> \[role="tree"\][\s\S]*?min-height: 0 !important/)
-  assert.doesNotMatch(WORKBENCH_HEADER_CSS, /agent-menu\]::before/)
 })
 
 test('opening or changing inspector selection reveals once inside the native vertical scrollport', t => {

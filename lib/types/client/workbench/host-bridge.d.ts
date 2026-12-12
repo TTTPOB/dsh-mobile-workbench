@@ -12,11 +12,9 @@ export declare function createHostBridge(viewTabs: () => readonly HostView[], ag
     openSession?: (id: SessionId) => void;
 }): {
     evidence: () => NavigationEvidence;
-    activate: (destination: WorkbenchDestination, pointerStartedOpen?: boolean) => void;
+    activate: (destination: WorkbenchDestination) => void;
     selectView: (view: WorkbenchView) => void;
     returnParent: () => void;
-    closeAgents: (restoreFocus?: boolean) => void;
-    focusAgents: () => void;
     clear: () => void;
 };
 //# sourceMappingURL=host-bridge.d.ts.map

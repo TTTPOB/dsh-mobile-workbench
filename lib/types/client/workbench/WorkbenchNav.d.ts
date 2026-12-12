@@ -17,12 +17,11 @@ export interface WorkbenchInjected {
             subscribe: (listener: () => void) => () => void;
         };
     };
-    activate: (destination: WorkbenchDestination, pointerStartedOpen?: boolean) => void;
+    activate: (destination: WorkbenchDestination) => void;
     selectView: (view: WorkbenchView) => void;
     returnParent: () => void;
-    closeAgents: (restoreFocus?: boolean) => void;
-    focusAgents: () => void;
     openAgentCard: OpenAgentCard;
+    teamLabel: (key: string) => string;
     agentCardLabel: AgentCardLabel;
 }
 type Props = PropsRuntime<'shell.overlay'> & InjectFace<WorkbenchInjected> & PropsLocale<'mobileWorkbench'>;
@@ -30,6 +29,6 @@ type AgentProps = PropsRuntime<'conversation.session.header.actions'> & InjectFa
 /** Render page navigation without owning the native page trees. */
 export declare function WorkbenchNav({ useWorkbench, activate, t }: Props): ReactElement | null;
 /** Header content uses public session summaries and session-bound projections. */
-export declare function WorkbenchAgents({ useWorkbench, useJobs, useSessions, useProjection, sessionId, activate, selectView, returnParent, closeAgents, focusAgents, openAgentCard, agentCardLabel, resolvePreset, t, tStats }: AgentProps): ReactElement | null;
+export declare function WorkbenchAgents({ useWorkbench, useJobs, useSessions, useProjection, sessionId, selectView, returnParent, openAgentCard, agentCardLabel, teamLabel, resolvePreset, t, tStats }: AgentProps): ReactElement | null;
 export {};
 //# sourceMappingURL=WorkbenchNav.d.ts.map

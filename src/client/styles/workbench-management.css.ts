@@ -41,7 +41,6 @@ export const WORKBENCH_MANAGEMENT_CSS = `@media (max-width: 1023px) and (pointer
   [data-mobile-management-chrome] { display: flex; align-items: center; flex: none; height: 56px; min-height: 56px; padding: 0 12px; gap: 8px; box-sizing: border-box; }
   [data-mobile-management-chrome] h2 { margin: 0; flex: 1; min-width: 0; font-size: 16px; line-height: 20px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   [data-mobile-management-chrome] button { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 20px; cursor: pointer; }
-  [data-mobile-workbench-session-preset] { padding: 10px 12px; margin-top: 4px; border-top: 1px solid var(--dsw-alias-border-l2); font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; cursor: text; user-select: text; }
   [data-mobile-management-chrome] button:hover { background: var(--dsw-alias-interactive-bg-hover); }
   [data-mobile-management-surface="plugins"] > [class*="_toolbar"],
   [data-mobile-management-surface="plugins"] [data-plugin-panel] h1,

@@ -1,17 +1,14 @@
 import { expect, test } from '@playwright/test'
 import { fixtureSession, freshSession } from './demo.ts'
-import { HOST_AGENT_PANEL, HOST_AGENT_TRIGGER } from '../../src/client/workbench/dom-observation.ts'
+import { HOST_AGENT_PANEL } from '../../src/client/workbench/dom-observation.ts'
 
 test('native descendant dialog opens, closes, and enters a child session', async ({ page, isMobile }, info) => {
   test.skip(!isMobile)
   await freshSession(page, '演示多层子智能体')
   await expect(page.getByText(/MOBILE_AUDIT_NESTED_ROOT_(?:NOT_)?COMPLETE/).last()).toBeVisible({ timeout: 60_000 })
   const agents = page.locator('[data-mobile-workbench="agents"]')
-  const native = page.locator(HOST_AGENT_TRIGGER)
   const panel = page.locator(HOST_AGENT_PANEL)
   const tree = panel.getByRole('tree')
-  await expect(native).toHaveCount(1)
-  await expect(native).toBeHidden()
   await expect(agents).toBeEnabled()
   await agents.tap()
   await expect(tree).toBeVisible()
@@ -36,7 +33,6 @@ test('native descendant dialog opens, closes, and enters a child session', async
   // The workbench must use the child's count trigger, not its sibling switcher.
   await expect(agents.locator('[data-workbench-count]')).toHaveText('0/1')
   await expect(agents).toBeEnabled()
-  await expect(page.locator('[data-slot="conversation.session.header.lineage"] button:has([data-subagent-count])')).toBeHidden()
   await agents.tap()
   const cards = panel.getByRole('treeitem')
   await expect(cards).toHaveCount(1)

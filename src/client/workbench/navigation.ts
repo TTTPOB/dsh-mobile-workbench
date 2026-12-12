@@ -1,4 +1,4 @@
-export type WorkbenchDestination = 'sessions' | 'session' | 'agents' | 'files'
+export type WorkbenchDestination = 'sessions' | 'session' | 'files'
 export type WorkbenchView = 'chat' | 'trajectory'
 
 export interface NavigationEvidence {
@@ -9,18 +9,16 @@ export interface NavigationEvidence {
   hasSessionPage?: boolean
   hasParent?: boolean
   filesOpen: boolean
-  agentsOpen: boolean
   hasChat: boolean
   hasTrajectory: boolean
   agentActiveCount?: number
   agentTotalCount?: number
   agentCountsState?: 'ready' | 'loading' | 'unavailable'
-  hasAgents: boolean
   hasFiles: boolean
 }
 
 /** Derive the page independently of the native conversation view. */
-export function resolveDestination(evidence: NavigationEvidence): Exclude<WorkbenchDestination, 'agents'> {
+export function resolveDestination(evidence: NavigationEvidence): WorkbenchDestination {
   if (evidence.sessionsOpen) return 'sessions'
   if (evidence.filesOpen) return 'files'
   return 'session'
@@ -31,7 +29,6 @@ export function destinationAvailable(destination: WorkbenchDestination, evidence
   switch (destination) {
     case 'sessions': return evidence.hasSessions === true
     case 'session': return evidence.hasSessionPage === true
-    case 'agents': return evidence.hasAgents
     case 'files': return evidence.hasFiles
   }
 }

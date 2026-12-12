@@ -1,8 +1,4 @@
-import { HOST_AGENT_COUNT_ACTION, HOST_JOB_TRIGGER } from '../workbench/dom-observation.ts'
-
 const H = 'html[data-mobile-workbench-active="true"] [data-mobile-nav="frame"] [data-phase] header[data-mobile-workbench-header]'
-const JOB_BUTTON = '[data-slot="conversation.session.header.actions"] ' + HOST_JOB_TRIGGER
-const TASKS = '[data-slot="conversation.session.header.actions"] > div:has(> ' + HOST_JOB_TRIGGER + ')'
 
 export const WORKBENCH_HEADER_CSS = `@media (max-width: 1023px) and (pointer: coarse) {
   ${H} {
@@ -19,7 +15,6 @@ export const WORKBENCH_HEADER_CSS = `@media (max-width: 1023px) and (pointer: co
   ${H} [data-conversation-header-corner],
   ${H}[data-workbench-tabs-owned] [data-conversation-tabs],
   ${H} nav[class*="_crumbs"],
-  ${H} ${HOST_AGENT_COUNT_ACTION},
   ${H} [data-slot="conversation.session.header.actions"] > span[title],
   ${H} [data-slot="conversation.session.header.utilities"] > :has([data-open-target]) { display: none !important; }
   ${H} [class*="_titleRow"], ${H} [class*="_titleCluster"], ${H} [class*="_headerActions"] {
@@ -65,7 +60,7 @@ export const WORKBENCH_HEADER_CSS = `@media (max-width: 1023px) and (pointer: co
     align-items: center;
     min-width: 0;
     height: 44px;
-    padding-right: 44px;
+    padding-right: 88px;
   }
   /* The plugin owns this wrapper, so it can dissolve into the grid without
      touching either host node or the plugin controls inside it. */
@@ -127,31 +122,16 @@ export const WORKBENCH_HEADER_CSS = `@media (max-width: 1023px) and (pointer: co
   }
   ${H} [data-workbench-mode] { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; color: var(--dsw-alias-label-secondary); }
   ${H} [data-mobile-workbench="agents"] { grid-area: agents; justify-self: end; gap: 4px; white-space: nowrap; }
-  /* Restore the native text-mode trigger inside the compact header container. */
-  ${H} ${TASKS} { grid-area: tasks; justify-self: start; min-width: 0; max-width: 100%; }
-  ${H} ${JOB_BUTTON} {
-    box-sizing: border-box;
-    width: auto;
-    max-width: 100%;
-    min-width: 44px;
-    height: 44px !important;
-    min-height: 44px;
-    padding: 0 4px;
-    justify-content: start;
-    touch-action: manipulation;
-  }
-  ${H} ${JOB_BUTTON} > [data-job-count] { display: none; }
-  ${H} ${JOB_BUTTON}[data-workbench-job-count]::after {
+  ${H} [data-workbench-job-count] { grid-area: tasks; justify-self: start; gap: 4px; white-space: nowrap; }
+  ${H} button[data-workbench-job-count]::after {
     content: attr(data-workbench-job-count) / "";
     font-size: 11px;
     line-height: 16px;
     white-space: nowrap;
   }
-  ${H} ${JOB_BUTTON}[data-workbench-job-count]:not([data-workbench-job-count^="0/"])::after {
+  ${H} button[data-workbench-job-count]:not([data-workbench-job-count^="0/"])::after {
     color: var(--dsw-alias-state-business-primary);
   }
-  ${H} ${JOB_BUTTON} [class*="_compactIcon"] { display: none; }
-  ${H} ${JOB_BUTTON} [class*="_textModeActivity"] { display: inline-flex !important; }
   ${H} [data-workbench-count] { background: transparent; font-size: 11px; padding: 0; margin: 0; }
   ${H} button[data-mobile-workbench="agents"] > svg { width: 16px; height: 16px; }
   /* Touch feedback remains visible without permanently filling every control. */
@@ -170,7 +150,12 @@ export const WORKBENCH_HEADER_CSS = `@media (max-width: 1023px) and (pointer: co
     color: var(--dsw-alias-label-primary);
   }
   ${H} [class*="_headerUtilities"] button[aria-haspopup="menu"]:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
-  ${H} [class*="_headerUtilities"] { display: flex !important; position: absolute !important; top: 8px !important; right: 12px !important; width: 44px !important; height: 44px !important; padding: 0 !important; margin: 0 !important; }
+  ${H} [class*="_headerUtilities"] { display: flex !important; position: absolute !important; top: 8px !important; right: 12px !important; width: auto !important; gap: 0 !important; height: 44px !important; padding: 0 !important; margin: 0 !important; }
+  /* Keep the Session panel reachable without expanding its desktop activity summary over the title. */
+  ${H} [data-session-panel-toggle] { width: 44px !important; height: 44px !important; padding: 0 !important; overflow: hidden; }
+  ${H} [data-session-panel-toggle] [class*="_part"] { display: none; }
+  ${H} [data-session-panel-toggle] [class*="_glyph"] { grid-template-columns: 1fr; }
+  ${H} [data-session-panel-toggle] [class*="_glyph"] > * { visibility: visible; opacity: 1; }
   ${H} [class*="_headerUtilities"] button[aria-haspopup="menu"] { display: flex !important; align-items: center; justify-content: center; width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; padding: 0 !important; }
   /* MenuSurface paints its material as an absolute inset:0 child, so the surface
    * itself must never scroll: scrolling it would carry the material away and
@@ -204,65 +189,9 @@ export const WORKBENCH_HEADER_CSS = `@media (max-width: 1023px) and (pointer: co
   [data-workbench-info-details] { display: grid; gap: 4px; font-size: 14px; line-height: 22px; }
   [data-workbench-info-details] > p { margin: 0; color: var(--dsw-alias-label-primary); }
   [data-workbench-info-details] > p + p { color: var(--dsw-alias-label-secondary); }
-  /* Native catalog behaves as a readable sheet, not a tiny header popover. */
-  html[data-mobile-workbench-active="true"] [role="dialog"][data-subagent-panel] {
-    position: fixed !important;
-    top: auto !important;
-    left: 12px !important;
-    right: 12px !important;
-    bottom: calc(var(--mobile-workbench-nav-height) + 10px) !important;
-    width: auto !important;
-    max-width: none !important;
-    max-height: min(65dvh, 520px) !important;
-    display: flex !important;
-    flex-direction: column-reverse !important;
-    border-radius: var(--dsw-radius-lg) !important;
-    padding: 10px !important;
-    box-shadow: var(--dsw-elevation-prominent);
-    border: 1px solid var(--dsw-alias-border-l1);
-    box-sizing: border-box;
-  }
-  [role="dialog"][data-subagent-panel] > [data-workbench-agent-heading] {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 0 4px 4px;
-  }
-  [data-workbench-agent-heading] h2 { font-size: 16px; line-height: 22px; margin: 0; }
-  [data-workbench-agent-heading] button {
-    display: grid;
-    place-items: center;
-    flex: 0 0 44px;
-    height: 44px;
-    border: 0;
-    border-radius: var(--dsw-radius-sm);
-    background: transparent;
-    color: var(--dsw-alias-label-secondary);
-  }
-  [role="dialog"][data-subagent-panel] > :has(> [role="tree"]) {
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow-y: auto !important;
-    padding: 4px 2px;
-    overscroll-behavior-y: contain;
-  }
-  [role="dialog"][data-subagent-panel] [class*="_content"] { min-width: 0 !important; }
-  [role="dialog"][data-subagent-panel] [class*="_metrics"] { flex: none !important; }
-  [role="dialog"][data-subagent-panel] [class*="_label"],
-  [role="dialog"][data-subagent-panel] [class*="_summary"] {
-    white-space: normal !important;
-    overflow-wrap: anywhere;
-    text-overflow: clip !important;
-    line-height: 1.5 !important;
-  }
-  [role="dialog"][data-subagent-panel] [class*="_label"] { font-size: 14px; }
-  [role="dialog"][data-subagent-panel] [class*="_summary"] { font-size: 11px; }
-  [role="dialog"][data-subagent-panel] [class*="_sidebarButton"] { width: 44px; height: 44px; }
-  [data-subagent-panel]:has([data-agent-cards]) { max-height: min(80dvh, 610px) !important; background: var(--dsw-alias-bg-layer-2) !important; }
-  [data-subagent-panel] [role="tree"]:has(> [data-agent-cards]) > :not([data-agent-cards]) { display: none; }
+  [data-mobile-agent-panel] { max-height: 70dvh; overflow-y: auto; overscroll-behavior: contain; }
+  [data-mobile-agent-panel] [data-team-panel] { display: grid; gap: 8px; margin-top: 12px; }
+  [data-mobile-agent-panel] summary { cursor: pointer; min-height: 36px; overflow-wrap: anywhere; }
   [data-agent-cards] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   [data-agent-cards="nested"] { grid-column: 1 / -1; margin-inline-start: 12px; padding-inline-start: 8px; border-inline-start: 1px solid var(--dsw-alias-border-l2); }
   [data-agent-card] { position: relative; min-width: 0; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-interactive-bg-hover); }

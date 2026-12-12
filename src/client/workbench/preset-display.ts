@@ -1,8 +1,8 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-agent-preset-registry/remote'
-import type { AgentPresetRow } from '@deepseek-ai/dsh-agent-preset-registry/types'
-import { isBuiltInPreset, presetDisplayText, type BuiltInPresetCopyKey } from '@deepseek-ai/dsh-agent-preset-registry/display'
+import type { AgentPresetRow, BuiltInPresetCopyKey } from '@deepseek-ai/dsh-agent-preset-registry/types'
+import { isBuiltInPreset, presetDisplayText } from '@deepseek-ai/dsh-agent-preset-registry/display'
 import { WORKBENCH_NS } from './locales.ts'
 
 /** Resolve published names, never present an unregistered or unnamed id as a display name. */

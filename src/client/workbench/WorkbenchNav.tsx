@@ -1,9 +1,10 @@
-import { HOST_AGENT_PANEL, HOST_JOB_TRIGGER } from './dom-observation.ts'
+import type {} from '@deepseek-ai/dsh-agent-team/client'
+import { openJobPanel, visibleTasks, jobRatio } from './activity.ts'
 import { AgentCards, type AgentCardLabel, type OpenAgentCard } from './AgentCards.tsx'
 import type { IJobs } from '@deepseek-ai/dsh-api-job-controller/client'
 import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
 import { createPortal } from 'react-dom'
-import { MenuSurface, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconLayersOutlineRegular, MenuSurface, Modal, StateDot } from '@deepseek-ai/dsh-client-ui-primitives'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import { contextPercent, pressureLabel } from './stats.ts'
 import { WorkbenchStatsDetails } from './WorkbenchStatsDetails.tsx'
@@ -24,19 +25,18 @@ export interface WorkbenchInjected {
       subscribe: (listener: () => void) => () => void
     }
   }
-  activate: (destination: WorkbenchDestination, pointerStartedOpen?: boolean) => void
+  activate: (destination: WorkbenchDestination) => void
   selectView: (view: WorkbenchView) => void
   returnParent: () => void
-  closeAgents: (restoreFocus?: boolean) => void
-  focusAgents: () => void
   openAgentCard: OpenAgentCard
+  teamLabel: (key: string) => string
   agentCardLabel: AgentCardLabel
 }
 type Props = PropsRuntime<'shell.overlay'> & InjectFace<WorkbenchInjected> & PropsLocale<'mobileWorkbench'>
 type AgentProps = PropsRuntime<'conversation.session.header.actions'> & InjectFace<WorkbenchInjected> & PropsLocale<'mobileWorkbench'>
-const destinations: readonly Exclude<WorkbenchDestination, 'agents'>[] = ['sessions', 'session', 'files']
+const destinations: readonly WorkbenchDestination[] = ['sessions', 'session', 'files']
 const views: readonly WorkbenchView[] = ['chat', 'trajectory']
-const paths: Record<Exclude<WorkbenchDestination, 'agents'>, string> = {
+const paths: Record<WorkbenchDestination, string> = {
   sessions: 'M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1',
   session: 'M4 4h16v12H9l-5 4V4Z',
   files: 'M3 6h7l2 2h9v12H3V6Z',
@@ -70,32 +70,18 @@ export function WorkbenchNav({ useWorkbench, activate, t }: Props): ReactElement
 }
 
 /** Header content uses public session summaries and session-bound projections. */
-export function WorkbenchAgents({ useWorkbench, useJobs, useSessions, useProjection, sessionId, activate, selectView, returnParent, closeAgents, focusAgents, openAgentCard, agentCardLabel, resolvePreset, t, tStats }: AgentProps): ReactElement | null {
+export function WorkbenchAgents({ useWorkbench, useJobs, useSessions, useProjection, sessionId, selectView, returnParent, openAgentCard, agentCardLabel, teamLabel, resolvePreset, t, tStats }: AgentProps): ReactElement | null {
   const state = useWorkbench(value => value)
-  const jobCount = useJobs(snapshot => {
-    const rows = snapshot.rows[sessionId]
-    if (!rows?.length) return undefined
-    return rows.filter(job => job.status === 'running').length + '/' + rows.length
-  })
-  const secondaryRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!state.mobile || jobCount === undefined) return
-    const actions = secondaryRef.current?.closest('[data-slot="conversation.session.header.actions"]')
-    if (!actions) return
-    const attribute = 'data-workbench-job-count'
-    let button: Element | null = null
-    const update = (): void => {
-      const next = actions.querySelector(HOST_JOB_TRIGGER)
-      if (next !== button) button?.removeAttribute(attribute)
-      button = next
-      button?.setAttribute(attribute, jobCount)
-    }
-    update()
-    const observer = new MutationObserver(update)
-    observer.observe(actions, { childList: true, subtree: true })
-    return () => { observer.disconnect(); button?.removeAttribute(attribute) }
-  }, [jobCount, sessionId, state.mobile])
-  const agentList = useSessions(value => state.agentsOpen ? value : undefined)
+  const jobCount = useJobs(snapshot => jobRatio(snapshot.rows[sessionId]))
+  const [overlay, setOverlay] = useState<'info' | 'stats' | 'agents' | null>(null)
+  const agentList = useSessions(value => overlay === 'agents' ? value : undefined)
+  const team = agentList?.projectionsBySession[sessionId]?.values.agentTeam
+  const tasks = visibleTasks(team)
+  const agentTree = useRef<HTMLDivElement>(null)
+  const jobsFrame = useRef<number | undefined>(undefined)
+  useEffect(() => () => {
+    if (jobsFrame.current !== undefined) cancelAnimationFrame(jobsFrame.current)
+  }, [sessionId, state.mobile])
   const summary = useSessions(value => sessionId ? value.byId[sessionId] : undefined)
   const parent = useSessions(value => summary?.parentId ? value.byId[summary.parentId] : undefined)
   const pressure = useProjection('contextPressure')
@@ -107,14 +93,12 @@ export function WorkbenchAgents({ useWorkbench, useJobs, useSessions, useProject
   const unavailable = t('modeUnavailable')
   const [resolvedMode, setResolvedMode] = useState<{ session: typeof sessionId; preset: typeof preset; locale: string; name: string }>()
   const mode = resolvedMode?.session === sessionId && resolvedMode?.preset === preset && resolvedMode?.locale === unavailable ? resolvedMode.name : unavailable
-  const [overlay, setOverlay] = useState<'info' | 'stats' | null>(null)
   useEffect(() => {
     if (overlay !== 'info') return
     let active = true
     void resolvePreset(preset).then(name => { if (active) setResolvedMode({ session: sessionId, preset, locale: unavailable, name }) })
     return () => { active = false }
   }, [overlay, sessionId, preset, unavailable, resolvePreset])
-  const pointerStartedOpen = useRef(false)
   const statsRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const panelId = useId()
@@ -122,7 +106,11 @@ export function WorkbenchAgents({ useWorkbench, useJobs, useSessions, useProject
   const anchorName = `--mobile-workbench-stats-${panelId.replaceAll(':', '')}`
   const closeStats = (): void => { setOverlay(null); statsRef.current?.focus({ preventScroll: true }) }
   useEffect(() => { setOverlay(null) }, [sessionId, state.mobile])
-  useEffect(() => { if (state.agentsOpen) setOverlay(null) }, [state.agentsOpen])
+  useEffect(() => {
+    if (overlay !== 'agents') return
+    const frame = requestAnimationFrame(() => agentTree.current?.querySelector<HTMLElement>('[data-agent-card]:not([aria-disabled="true"])')?.focus())
+    return () => cancelAnimationFrame(frame)
+  }, [overlay])
   useEffect(() => {
     if (!statsOpen) return
     const outside = (event: PointerEvent): void => {
@@ -151,36 +139,37 @@ export function WorkbenchAgents({ useWorkbench, useJobs, useSessions, useProject
       </button>}
       <button type="button" data-workbench-title-info data-workbench-context-control
         aria-label={title + ' · ' + t('viewSessionInfo')} aria-haspopup="dialog" aria-expanded={overlay === 'info'}
-        onClick={event => { event.currentTarget.focus({ preventScroll: true }); closeAgents(false); setOverlay('info') }}><span>{title}</span></button>
+        onClick={event => { event.currentTarget.focus({ preventScroll: true }); setOverlay('info') }}><span>{title}</span></button>
       <button ref={statsRef} type="button" data-mobile-workbench="stats" data-workbench-context-control style={{ anchorName }}
         aria-label={t('statistics') + ' · ' + pressureLabel(pressure)} aria-haspopup="dialog" aria-expanded={statsOpen} aria-controls={statsOpen ? panelId : undefined}
-        onClick={() => { if (statsOpen) closeStats(); else { closeAgents(false); setOverlay('stats') } }}>
+        onClick={() => { if (statsOpen) closeStats(); else { setOverlay('stats') } }}>
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" opacity=".2" strokeWidth="2" />
           {percent !== undefined && <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" pathLength="100" strokeDasharray={Math.min(100, Math.max(0, percent)) + ' 100'} transform="rotate(-90 12 12)" />}</svg>
         <span>{pressureLabel(pressure)}</span>
       </button>
     </div>
-    <div ref={secondaryRef} data-workbench-header-secondary>
+    <div data-workbench-header-secondary>
       <div data-mobile-workbench="views" role="tablist" aria-label={t('sessionView')}>
         {views.map(view => <button key={view} type="button" role="tab" data-workbench-context-control data-workbench-view={view}
           aria-selected={state.selectedView === view} disabled={view === 'chat' ? !state.hasChat : !state.hasTrajectory}
           onClick={() => { selectView(view) }}>{t(view)}</button>)}
       </div>
+      {jobCount && <button type="button" data-workbench-context-control data-workbench-job-count={jobCount}
+        aria-label={t('jobs') + ' · ' + jobCount} onClick={event => {
+          const header = event.currentTarget.closest('header')
+          if (!header) return
+          if (jobsFrame.current !== undefined) cancelAnimationFrame(jobsFrame.current)
+          jobsFrame.current = openJobPanel(header, () => selectView('chat'))
+        }}>
+        {jobCount.startsWith('0/') ? <IconLayersOutlineRegular size={16} /> : <StateDot state="ongoing" />}
+      </button>}
       <button type="button" data-mobile-workbench="agents" data-workbench-context-control
         aria-label={t('agentCatalog') + ' · ' + counts} title={state.agentTotalCount === 0 ? t('emptyAgents') : t('agentCatalog')}
-        aria-haspopup="dialog" aria-expanded={state.agentsOpen} disabled={!state.hasAgents}
-        onMouseDown={event => { event.preventDefault() }}
-        onPointerDownCapture={() => { pointerStartedOpen.current = state.agentsOpen }}
-        onPointerCancel={() => { pointerStartedOpen.current = false }}
+        aria-haspopup="dialog" aria-expanded={overlay === 'agents'}
         onKeyDown={event => {
-          if (event.key === 'Escape') { event.preventDefault(); closeAgents(); return }
-          if (['Enter', ' ', 'ArrowDown'].includes(event.key)) {
-            event.preventDefault(); setOverlay(null)
-            if (!state.agentsOpen) activate('agents')
-            focusAgents()
-          }
+          if (event.key === 'ArrowDown') { event.preventDefault(); setOverlay('agents') }
         }}
-        onClick={event => { setOverlay(null); activate('agents', event.detail > 0 && pointerStartedOpen.current); pointerStartedOpen.current = false }}>
+        onClick={event => { event.currentTarget.focus({ preventScroll: true }); setOverlay('agents') }}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <rect x="9" y="3" width="6" height="4" rx="1" />
           <rect x="3" y="17" width="6" height="4" rx="1" />
@@ -190,21 +179,27 @@ export function WorkbenchAgents({ useWorkbench, useJobs, useSessions, useProject
         <small data-workbench-count>{counts}</small>
       </button>
     </div>
-    {state.agentsOpen && (() => {
-      const panel = document.querySelector(HOST_AGENT_PANEL)
-      const tree = panel?.querySelector(':scope > :has(> [role="tree"]) > [role="tree"]')
-      return panel && <>{tree && agentList && createPortal(<AgentCards list={agentList} root={sessionId} open={address => {
-        closeAgents(false)
-        openAgentCard(address)
-      }} t={agentCardLabel} />, tree)}{createPortal(<div data-workbench-agent-heading>
-        <h2>{panel.getAttribute('aria-label')}</h2>
-        <button type="button" aria-label={t('close')} onClick={() => { closeAgents() }}>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-            <path d="m6 6 12 12M18 6 6 18" />
-          </svg>
-        </button>
-      </div>, panel)}</>
-    })()}
+    <Modal open={overlay === 'agents'} title={t('agentCatalog')} closeLabel={t('close')} onClose={() => setOverlay(null)}>
+      <div data-mobile-agent-panel data-subagent-panel>
+        <div role="tree" aria-label={t('agentCatalog')} ref={agentTree}>
+          {agentList && <AgentCards list={agentList} root={sessionId} open={address => {
+            setOverlay(null)
+            openAgentCard(address)
+          }} t={agentCardLabel} />}
+        </div>
+        {!agentList?.projectionsBySession[sessionId]?.values.subagentCatalog?.length &&
+          <p>{state.agentCountsState === 'ready' ? t('emptyAgents') : counts}</p>}
+        {team?.enabled && (team.failure || tasks.length > 0) && <section data-team-panel>
+          <h3>{t('tasks')}</h3>
+          {team?.failure && <p role="alert">{team.failure}</p>}
+          {tasks.map(task => <details key={task.id}>
+            <summary><StateDot state={task.status === 'completed' ? 'done' : task.status === 'in_progress' ? 'ongoing' : 'idle'} /> {task.subject}</summary>
+            <p>{task.ownerName ?? task.ownerId ?? teamLabel('unowned')} · {teamLabel(task.status === 'pending' && !task.ready ? 'blocked' : 'status.' + task.status)}</p>
+            <p>{task.description}</p>
+          </details>)}
+        </section>}
+      </div>
+    </Modal>
     <Modal open={overlay === 'info'} title={t('sessionInfo')} closeLabel={t('close')}
       className="mobile-workbench-session-info" contentClassName="mobile-workbench-session-info-content"
       onClose={() => { setOverlay(null) }}>

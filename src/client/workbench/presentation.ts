@@ -1,5 +1,3 @@
-import { HOST_AGENT_TRIGGER } from './dom-observation.ts'
-
 /** Mark presentation boundaries without moving React-owned elements. */
 export function createWorkbenchPresentation(): { update: (viewIds: readonly string[], scope?: ParentNode) => void; clear: () => void } {
   let marked = new Map<Element, Set<string>>()
@@ -51,7 +49,6 @@ export function createWorkbenchPresentation(): { update: (viewIds: readonly stri
         if (delta !== 0) trajectory.scrollTop += delta
       }
     }
-    mark(header?.querySelector(HOST_AGENT_TRIGGER)?.closest('[data-subagent-action]') ?? null, 'data-workbench-agent-count')
     for (const [element, attributes] of marked) {
       for (const attribute of attributes) {
         if (!next.get(element)?.has(attribute)) element.removeAttribute(attribute)

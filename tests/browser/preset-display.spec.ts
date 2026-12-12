@@ -2,12 +2,10 @@ import { expect, test, type Page } from '@playwright/test'
 import { fixtureSession, demoUrl } from './demo.ts'
 
 async function note(page: Page, label: string): Promise<void> {
-  await page.locator('header button[class*="_moreButton"]').click()
-  const info = page.locator('[data-mobile-workbench-session-preset]')
-  await expect(info).toHaveText(label)
-  await expect(info).toHaveAttribute('role', 'note')
-  await expect(info.locator('button,[role="menuitem"]')).toHaveCount(0)
-  await expect(info).not.toHaveAttribute('tabindex')
+  await page.locator('header [class*="_headerUtilities"] [data-context-menu-trigger]').click()
+  const info = page.getByRole('menuitem', { name: label, exact: true })
+  await expect(info).toBeVisible()
+  await expect(info).toBeDisabled()
   await page.keyboard.press('Escape')
 }
 async function modeInfo(page: Page, expected: string): Promise<void> {
